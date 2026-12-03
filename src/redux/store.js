@@ -8,6 +8,7 @@ import wishlistReducer from "./wishlistSlice";
 import adminProductReducer from "./adminProductSlice";
 import adminUserReducer from "./adminUserSlice";
 import adminOrderReducer from "./adminOrderSlice";
+import adminMessageReducer from "./adminMessageSlice";
 
 const store = configureStore({
   reducer: {
@@ -18,6 +19,7 @@ const store = configureStore({
     adminProducts: adminProductReducer,
     adminUsers: adminUserReducer,
     adminOrders: adminOrderReducer,
+    adminMessages: adminMessageReducer,
   },
 });
 

@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import { Link } from "react-router-dom";
 
 export default function Footer() {
   const [email, setEmail] = useState("");
@@ -19,10 +20,10 @@ export default function Footer() {
       title: "Shop",
       links: [
         ["All Jewellery", "/collections"],
-        ["Necklaces", "/collections/necklaces"],
-        ["Earrings", "/collections/earrings"],
-        ["Rings", "/collections/rings"],
-        ["Bracelets", "/collections/bracelets"],
+        ["Necklaces", "/collections?category=necklaces"],
+        ["Earrings", "/collections?category=earrings"],
+        ["Rings", "/collections?category=rings"],
+        ["Bracelets", "/collections?category=bracelets"],
       ],
     },
     {
@@ -55,11 +56,11 @@ export default function Footer() {
           {/* Brand */}
           <div className="lg:col-span-2 lg:pr-10">
 
-            <a href="/" className="inline-block">
+            <Link to="/" className="inline-block">
               <h2 className="font-serif text-3xl md:text-4xl tracking-[3px] mb-3">
                 VÉLUNE
               </h2>
-            </a>
+            </Link>
 
             <p className="text-xs md:text-sm leading-6 max-w-sm text-[#72515A] mb-5">
               Timeless elegance, thoughtfully crafted.
@@ -133,12 +134,12 @@ export default function Footer() {
               <ul className="space-y-2.5">
                 {column.links.map(([name, href]) => (
                   <li key={name}>
-                    <a
-                      href={href}
+                    <Link
+                      to={href}
                       className="text-xs md:text-sm text-[#72515A] hover:text-[#491225] transition"
                     >
                       {name}
-                    </a>
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -162,12 +163,12 @@ export default function Footer() {
             Elegance in every detail.
           </p>
 
-          <a
-            href="/about"
+          <Link
+            to="/about"
             className="text-[9px] tracking-[2px] uppercase hover:opacity-50 transition"
           >
             Discover VÉLUNE ↗
-          </a>
+          </Link>
 
         </div>
 

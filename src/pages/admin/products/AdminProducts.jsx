@@ -1,7 +1,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Plus, Pencil, Trash2, X } from "lucide-react";
+import { Plus, Pencil, Trash2, RotateCcw, X, Eye } from "lucide-react";
 import toast from "react-hot-toast";
 
 import {
@@ -9,6 +9,7 @@ import {
   addAdminProduct,
   updateAdminProduct,
   deleteAdminProduct,
+  recoverAdminProduct,
 } from "../../../redux/adminProductSlice";
 
 import { formatPrice } from "../../../data/products";
@@ -29,34 +30,50 @@ const PAGE_SIZE = 8;
 export default function AdminProducts() {
   const dispatch = useDispatch();
 
-  const { products, loading, error } = useSelector(
+  const { products, deletedProducts, loading, error } = useSelector(
     (state) => state.adminProducts
   );
 
   const [formData, setFormData] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
   const [showForm, setShowForm] = useState(false);
+  const [viewingProduct, setViewingProduct] = useState(null);
+  const [activeTab, setActiveTab] = useState("active");
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
 
   useEffect(() => {
     dispatch(fetchAdminProducts());
   }, [dispatch]);
 
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 1000);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [search]);
+
+  const sourceProducts =
+    activeTab === "deleted" ? deletedProducts : products;
+
   const filteredProducts = useMemo(() => {
-    return products.filter((product) =>
-      product.name?.toLowerCase().includes(search.toLowerCase())
+    return sourceProducts.filter((product) =>
+      product.name?.toLowerCase().includes(debouncedSearch.toLowerCase())
     );
-  }, [products, search]);
+  }, [sourceProducts, debouncedSearch]);
 
   const totalPages = Math.max(
     1,
     Math.ceil(filteredProducts.length / PAGE_SIZE)
   );
 
+  const currentPage = Math.min(page, totalPages);
+
   const currentProducts = filteredProducts.slice(
-    (page - 1) * PAGE_SIZE,
-    page * PAGE_SIZE
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
   );
 
   const openAddForm = () => {
@@ -143,9 +160,18 @@ export default function AdminProducts() {
 
     try {
       await dispatch(deleteAdminProduct(id)).unwrap();
-      toast.success("Product deleted successfully");
+      toast.success("Product moved to deleted products");
     } catch (error) {
       toast.error(error || "Unable to delete product");
+    }
+  };
+
+  const handleRecover = async (id) => {
+    try {
+      await dispatch(recoverAdminProduct(id)).unwrap();
+      toast.success("Product recovered successfully");
+    } catch (error) {
+      toast.error(error || "Unable to recover product");
     }
   };
 
@@ -171,16 +197,55 @@ export default function AdminProducts() {
         </button>
       </div>
 
-      <input
-        type="text"
-        placeholder="Search products..."
-        value={search}
-        onChange={(event) => {
-          setSearch(event.target.value);
-          setPage(1);
-        }}
-        className="mb-5 w-full max-w-sm rounded-lg border border-[#D8C3C7] bg-[#FEF7F2] px-4 py-3 text-sm text-[#491225] outline-none focus:border-[#491225]"
-      />
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("active");
+              setPage(1);
+            }}
+            className={`rounded-lg px-4 py-2.5 text-sm font-medium transition ${
+              activeTab === "active"
+                ? "bg-[#491225] text-white"
+                : "border border-[#D8C3C7] bg-[#FEF7F2] text-[#491225] hover:bg-[#F5E8D5]"
+            }`}
+          >
+            Active Products ({products.length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("deleted");
+              setShowForm(false);
+              setPage(1);
+            }}
+            className={`rounded-lg px-4 py-2.5 text-sm font-medium transition ${
+              activeTab === "deleted"
+                ? "bg-[#491225] text-white"
+                : "border border-[#D8C3C7] bg-[#FEF7F2] text-[#491225] hover:bg-[#F5E8D5]"
+            }`}
+          >
+            Deleted Products ({deletedProducts.length})
+          </button>
+        </div>
+
+        <input
+          type="text"
+          placeholder={
+            activeTab === "deleted"
+              ? "Search deleted products..."
+              : "Search products..."
+          }
+          value={search}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            setPage(1);
+          }}
+          className="w-full max-w-sm rounded-lg border border-[#D8C3C7] bg-[#FEF7F2] px-4 py-3 text-sm text-[#491225] outline-none focus:border-[#491225]"
+        />
+      </div>
 
       {showForm && (
         <form
@@ -268,7 +333,9 @@ export default function AdminProducts() {
           <p className="p-8 text-center text-red-600">{error}</p>
         ) : currentProducts.length === 0 ? (
           <p className="p-8 text-center text-[#8B7276]">
-            No products found.
+            {activeTab === "deleted"
+              ? "No deleted products found."
+              : "No products found."}
           </p>
         ) : (
           <div className="overflow-x-auto">
@@ -314,22 +381,47 @@ export default function AdminProducts() {
                     <td className="px-5 py-4">{product.stock ?? 0}</td>
 
                     <td className="px-5 py-4">
-                      <div className="flex gap-3">
+                      <div className="flex items-center gap-3">
                         <button
-                          onClick={() => openEditForm(product)}
-                          className="text-blue-700 hover:text-blue-900"
-                          aria-label="Edit product"
+                          type="button"
+                          onClick={() => setViewingProduct(product)}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#491225] px-3 py-1.5 text-xs font-medium text-[#FEF7F2] transition hover:bg-[#350B19]"
+                          aria-label={`View ${product.name} details`}
                         >
-                          <Pencil size={18} />
+                          <Eye size={15} />
+                          <span>View</span>
                         </button>
+                        {activeTab === "deleted" ? (
+                          <button
+                            type="button"
+                            onClick={() => handleRecover(product.id)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-700 px-3 py-1.5 text-xs font-medium text-emerald-700 transition hover:bg-emerald-700 hover:text-white"
+                            aria-label="Recover product"
+                          >
+                            <RotateCcw size={15} />
+                            <span>Recover</span>
+                          </button>
+                        ) : (
+                          <>
+                          <button
+                            type="button"
+                            onClick={() => openEditForm(product)}
+                            className="text-blue-700 hover:text-blue-900"
+                            aria-label="Edit product"
+                          >
+                            <Pencil size={18} />
+                          </button>
 
-                        <button
-                          onClick={() => handleDelete(product.id)}
-                          className="text-red-600 hover:text-red-800"
-                          aria-label="Delete product"
-                        >
-                          <Trash2 size={18} />
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(product.id)}
+                            className="text-red-600 hover:text-red-800"
+                            aria-label="Delete product"
+                          >
+                            <Trash2 size={18} />
+                          </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -340,23 +432,75 @@ export default function AdminProducts() {
         )}
       </div>
 
+      {viewingProduct && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setViewingProduct(null);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="product-details-title"
+            className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-[#FEF7F2] text-[#491225] shadow-2xl"
+          >
+            <button
+              type="button"
+              onClick={() => setViewingProduct(null)}
+              aria-label="Close product details"
+              className="absolute right-4 top-4 z-10 rounded-full bg-[#FEF7F2]/90 p-2 transition hover:bg-[#EAD9D0]"
+            >
+              <X size={20} />
+            </button>
+            <header className="bg-[#491225] px-6 py-6 pr-16 text-[#FEF7F2] md:px-9 md:py-7">
+              <p className="text-xs uppercase tracking-[0.25em] text-[#D8C3C7]">Product details</p>
+              <h2 id="product-details-title" className="mt-2 font-serif text-3xl">{viewingProduct.name}</h2>
+              <p className="mt-2 text-lg">{formatPrice(Number(viewingProduct.price || 0))}</p>
+            </header>
+            <div className="grid md:grid-cols-[0.9fr_1.1fr]">
+              <div className="flex min-h-64 items-center justify-center bg-[#F5E8D5] p-6 md:min-h-[420px]">
+                {viewingProduct.image ? (
+                  <img src={viewingProduct.image} alt={viewingProduct.name} className="max-h-[380px] w-full rounded-xl object-contain" />
+                ) : (
+                  <span className="text-sm text-[#8B7276]">No product image</span>
+                )}
+              </div>
+              <div className="p-6 md:p-9">
+                <dl className="mt-7 space-y-4 border-y border-[#491225]/10 py-5 text-sm">
+                  <div className="flex justify-between gap-4"><dt className="text-[#8B7276]">Category</dt><dd className="text-right font-medium">{viewingProduct.category || "—"}</dd></div>
+                  <div className="flex justify-between gap-4"><dt className="text-[#8B7276]">Category slug</dt><dd className="text-right font-medium">{viewingProduct.categorySlug || "—"}</dd></div>
+                  <div className="flex justify-between gap-4"><dt className="text-[#8B7276]">Stock</dt><dd className="text-right font-medium">{viewingProduct.stock ?? 0}</dd></div>
+                  <div className="flex justify-between gap-4"><dt className="text-[#8B7276]">Best seller</dt><dd className="text-right font-medium">{viewingProduct.isBestSeller ? "Yes" : "No"}</dd></div>
+                  <div className="flex justify-between gap-4"><dt className="text-[#8B7276]">Product ID</dt><dd className="text-right font-medium">{viewingProduct.id}</dd></div>
+                </dl>
+                <div className="mt-5">
+                  <h3 className="text-xs uppercase tracking-[0.2em] text-[#8B7276]">Description</h3>
+                  <p className="mt-2 whitespace-pre-wrap text-sm leading-6">{viewingProduct.description || "No description added."}</p>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm text-[#491225]">
         <p>
-          Page {page} of {totalPages}
+          Page {currentPage} of {totalPages}
         </p>
 
         <div className="flex gap-2">
           <button
-            disabled={page === 1}
-            onClick={() => setPage((current) => current - 1)}
+            disabled={currentPage === 1}
+            onClick={() => setPage(Math.max(1, currentPage - 1))}
             className="rounded-lg border border-[#491225] px-4 py-2 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Previous
           </button>
 
           <button
-            disabled={page === totalPages}
-            onClick={() => setPage((current) => current + 1)}
+            disabled={currentPage === totalPages}
+            onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
             className="rounded-lg border border-[#491225] px-4 py-2 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Next

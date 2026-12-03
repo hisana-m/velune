@@ -1,24 +1,30 @@
 
 import { createSlice } from "@reduxjs/toolkit";
 
-function getSavedUser() {
-  try {
-    const savedUser = localStorage.getItem("velune-user");
-
-    if (!savedUser) return null;
-
-    return JSON.parse(savedUser);
-  } catch {
-    localStorage.removeItem("velune-user");
-    return null;
+// Remove legacy browser copies; account and shopping data live in db.json.
+try {
+  if (typeof localStorage !== "undefined") {
+    const legacyKeys = [];
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      const normalizedKey = key?.toLowerCase() || "";
+      if (
+        normalizedKey === "velune-user" ||
+        normalizedKey.includes("cart") ||
+        normalizedKey.includes("wishlist")
+      ) {
+        legacyKeys.push(key);
+      }
+    }
+    legacyKeys.forEach((key) => localStorage.removeItem(key));
   }
+} catch {
+  // Storage may be unavailable in restricted browser contexts.
 }
 
-const savedUser = getSavedUser();
-
 const initialState = {
-  user: savedUser,
-  isLoggedIn: Boolean(savedUser),
+  user: null,
+  isLoggedIn: false,
 };
 
 const authSlice = createSlice({
@@ -33,19 +39,19 @@ const authSlice = createSlice({
 
       state.user = user;
       state.isLoggedIn = true;
-
-      localStorage.setItem("velune-user", JSON.stringify(user));
     },
 
     logout: (state) => {
       state.user = null;
       state.isLoggedIn = false;
+    },
 
-      localStorage.removeItem("velune-user");
+    updateUser: (state, action) => {
+      state.user = { ...state.user, ...action.payload };
     },
   },
 });
 
-export const { login, logout } = authSlice.actions;
+export const { login, logout, updateUser } = authSlice.actions;
 
 export default authSlice.reducer;

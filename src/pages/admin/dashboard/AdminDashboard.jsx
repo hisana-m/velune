@@ -12,6 +12,7 @@ import { fetchAdminProducts } from "../../../redux/adminProductSlice";
 import { fetchAdminUsers } from "../../../redux/adminUserSlice";
 import { fetchAdminOrders } from "../../../redux/adminOrderSlice";
 
+import SalesOverviewChart from "../../../components/Admin/SalesOverviewChart";
 import { formatPrice } from "../../../data/products";
 
 export default function AdminDashboard() {
@@ -29,7 +30,6 @@ export default function AdminDashboard() {
 
   const revenue = orders.reduce((total, order) => {
     if (order.status === "Cancelled") return total;
-
     return total + Number(order.total || 0);
   }, 0);
 
@@ -102,6 +102,8 @@ export default function AdminDashboard() {
         })}
       </div>
 
+      <SalesOverviewChart orders={orders} products={products} users={users} />
+
       <section className="mt-10 overflow-hidden rounded-xl border border-[#E9DED4] bg-[#FEF7F2]">
         <div className="border-b border-[#E9DED4] px-6 py-5">
           <h2 className="font-semibold text-[#491225]">
@@ -127,12 +129,12 @@ export default function AdminDashboard() {
               </thead>
 
               <tbody>
-                {recentOrders.map((order) => (
+                {recentOrders.map((order, index) => (
                   <tr
                     key={order.id}
                     className="border-t border-[#E9DED4] text-[#491225]"
                   >
-                    <td className="px-6 py-4">#{order.id}</td>
+                    <td className="px-6 py-4">#{index + 1}</td>
 
                     <td className="px-6 py-4">
                       {order.customer?.name || "Customer"}

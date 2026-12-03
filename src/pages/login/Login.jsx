@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { login } from "../../redux/authSlice";
 import { Eye, EyeOff } from "lucide-react";
@@ -12,7 +12,6 @@ const API_URL = "http://localhost:3000";
 export default function Login() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const location = useLocation();
 
   const [isRegister, setIsRegister] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -126,6 +125,7 @@ export default function Login() {
             password,
             role: "customer",
             isBlocked: false,
+            createdAt: new Date().toISOString(),
           }),
         });
 
@@ -193,13 +193,10 @@ export default function Login() {
         resetForm();
 
         // REDIRECT BASED ON ROLE
-        if (userRole === "admin") {
+        if (userRole.toLowerCase() === "admin") {
           navigate("/admin/dashboard", { replace: true });
         } else {
-          const redirectPath =
-            location.state?.from?.pathname || "/";
-
-          navigate(redirectPath, { replace: true });
+          navigate("/", { replace: true });
         }
       }
     } catch (error) {

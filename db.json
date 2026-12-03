@@ -36,7 +36,9 @@
       "image": "/images/earing1.jpg",
       "description": "An elegant jewellery design.",
       "isBestSeller": false,
-      "stock": 4
+      "stock": 4,
+      "isDeleted": false,
+      "deletedAt": null
     },
     {
       "id": "2",
@@ -120,7 +122,9 @@
       "image": "/images/earing2.jpg",
       "description": "An elegant necklace design.",
       "isBestSeller": false,
-      "stock": 5
+      "stock": 5,
+      "isDeleted": false,
+      "deletedAt": null
     },
     {
       "id": "9",
@@ -196,7 +200,7 @@
     },
     {
       "id": "15",
-      "name": "Baroque Pearl Pendant Necklace",
+      "name": "Pearl Pendant Necklace",
       "price": 1800,
       "currency": "AED",
       "category": "necklace",
@@ -216,7 +220,7 @@
       "image": "/images/ring4.jpg",
       "description": "An elegant necklace design.",
       "isBestSeller": true,
-      "stock": 5
+      "stock": 3
     },
     {
       "id": "17",
@@ -526,25 +530,29 @@
       "email": "hey.hisana@gmail.com",
       "password": "12345678",
       "id": "7Xc1fwhSaME",
-      "isBlocked": false
+      "isBlocked": false,
+      "createdAt": "2026-11-19T17:50:26+05:30"
     },
     {
       "name": "minha",
       "email": "minha@gmail.com",
       "password": "12345678",
-      "id": "c6mLOYtvTL0"
+      "id": "c6mLOYtvTL0",
+      "createdAt": "2026-11-25T10:26:06+05:30"
     },
     {
       "name": "hiba",
       "email": "hiba@gmail.com",
       "password": "12345678",
-      "id": "r-X2xFdOtw8"
+      "id": "r-X2xFdOtw8",
+      "createdAt": "2026-11-25T10:26:06+05:30"
     },
     {
       "name": "hisanaa",
       "email": "hisana@gmail.com",
       "password": "12345678",
-      "id": "NCHCylk4-2g"
+      "id": "NCHCylk4-2g",
+      "createdAt": "2026-11-25T10:26:06+05:30"
     },
     {
       "name": "admin",
@@ -552,7 +560,17 @@
       "password": "11111111",
       "id": "k9uO4LHTKTo",
       "role": "admin",
-      "isBlocked": false
+      "isBlocked": false,
+      "createdAt": "2026-11-25T10:26:06+05:30"
+    },
+    {
+      "name": "salih",
+      "email": "salih@gmail.com",
+      "password": "87654321",
+      "role": "customer",
+      "isBlocked": false,
+      "createdAt": "2026-12-02T14:29:05.390Z",
+      "id": "yv7XLQ8Qrdg"
     }
   ],
   "orders": [
@@ -586,7 +604,7 @@
       "subtotal": 2900,
       "shipping": 0,
       "total": 2900,
-      "status": "Pending",
+      "status": "Confirmed",
       "paymentStatus": "Pending",
       "createdAt": "2026-11-20T11:05:57.735Z",
       "id": "_sVsC2KJpGY"
@@ -639,16 +657,68 @@
       "paymentStatus": "Pending",
       "createdAt": "2026-11-20T12:02:01.737Z",
       "id": "DwVQXTLQ6Ws"
+    },
+    {
+      "userId": "7Xc1fwhSaME",
+      "customer": {
+        "name": "hisana",
+        "email": "hey.hisana@gmail.com",
+        "phone": "gdy",
+        "address": "thrdyik",
+        "city": "fcyhk",
+        "country": "tduyrio"
+      },
+      "products": [
+        {
+          "id": "16",
+          "name": "Royal Diamond Cluster Ring",
+          "price": 4500,
+          "currency": "AED",
+          "category": "ring",
+          "categorySlug": "rings",
+          "image": "/images/ring4.jpg",
+          "description": "An elegant necklace design.",
+          "isBestSeller": true,
+          "stock": 3,
+          "cartId": "V3LvQAYCKyA",
+          "quantity": 2
+        }
+      ],
+      "paymentMethod": "Cash on Delivery",
+      "subtotal": 9000,
+      "shipping": 0,
+      "total": 9000,
+      "status": "Pending",
+      "paymentStatus": "Pending",
+      "createdAt": "2026-11-29T15:03:13.793Z",
+      "id": "zFMRUf5a6KM"
     }
   ],
   "cart": [
     {
       "userId": "7Xc1fwhSaME",
-      "productId": "6",
+      "productId": "30",
       "quantity": 1,
-      "id": "rqVz2RIhTMA"
+      "id": "ljHgC0jKAoU"
     }
   ],
-  "wishlist": [],
+  "wishlist": [
+    {
+      "userId": "7Xc1fwhSaME",
+      "productId": "7",
+      "id": "Z7XIVFS2pa4"
+    }
+  ],
+  "messages": [
+    {
+      "name": "bgvh",
+      "email": "hey.hisana@gmail.com",
+      "subject": "jhjvulj",
+      "message": "hbkvg",
+      "status": "Read",
+      "createdAt": "2026-12-01T04:22:38.278Z",
+      "id": "Stn53uAKJWQ"
+    }
+  ],
   "$schema": "./node_modules/json-server/schema.json"
 }

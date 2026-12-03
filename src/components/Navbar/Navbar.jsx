@@ -1,40 +1,42 @@
 
 import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
-import { logout } from "../../redux/authSlice";
-import toast from "react-hot-toast";
+import { Link, useLocation } from "react-router-dom";
+import { useSelector } from "react-redux";
+import {
+  User as UserIcon,
+  Heart,
+  ShoppingBag,
+  Menu,
+  X,
+} from "lucide-react";
 import Logo from "./Logo";
 
 const Navbar = () => {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [isHeroVisible, setIsHeroVisible] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
+  const [isHomeAtTop, setIsHomeAtTop] = useState(false);
 
   const location = useLocation();
-  const navigate = useNavigate();
-  const dispatch = useDispatch();
 
-  const cartItems = useSelector((state) => state.cart.items);
-  const wishlistItems = useSelector((state) => state.wishlist.items);
+  const cartItems = useSelector((state) => state.cart?.items) || [];
+  const wishlistItems = useSelector((state) => state.wishlist?.items) || [];
 
-  const user = useSelector((state) => state.auth.user);
   const isLoggedIn = useSelector((state) => state.auth.isLoggedIn);
-
-  // CHECK USER ROLE
-  const isAdmin = user?.role === "admin";
 
   // CHECK AUTH PAGE
   const isAuthPage = location.pathname === "/login";
 
   // CART COUNT
-  const cartCount = cartItems.reduce(
-    (total, item) => total + Number(item.quantity || 0),
-    0
-  );
+  const cartCount = Array.isArray(cartItems)
+    ? cartItems.reduce(
+        (total, item) => total + Number(item?.quantity || 0),
+        0
+      )
+    : 0;
 
   // WISHLIST COUNT
-  const wishlistCount = wishlistItems.length;
+  const wishlistCount = Array.isArray(wishlistItems)
+    ? wishlistItems.length
+    : 0;
 
   // NAVIGATION LINKS
   const navLinks = [
@@ -44,116 +46,61 @@ const Navbar = () => {
     { name: "Contact", path: "/contact" },
   ];
 
-  // CLOSE MENUS WHEN ROUTE CHANGES
+  // Switch the navbar when the scrolling content reaches it.
   useEffect(() => {
-    setMenuOpen(false);
-    setProfileOpen(false);
-  }, [location.pathname]);
-
-  // CHECK HERO VISIBILITY
-  useEffect(() => {
-    const checkHero = () => {
-      const hero = document.getElementById("home-hero");
-      const header = document.getElementById("site-navbar");
-
-      if (location.pathname !== "/" || !hero) {
-        setIsHeroVisible(false);
+    const updateHomeScrollState = () => {
+      if (location.pathname !== "/") {
+        setIsHomeAtTop(false);
         return;
       }
 
-      const headerHeight = header?.offsetHeight || 0;
-      const heroBottom = hero.getBoundingClientRect().bottom;
+      const wave = document.getElementById("home-hero-wave");
+      const header = document.getElementById("site-navbar");
+      const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
+      const waveTop = wave?.getBoundingClientRect().top ?? Infinity;
 
-      setIsHeroVisible(heroBottom > headerHeight);
+      setIsHomeAtTop(waveTop > headerBottom);
     };
 
-    checkHero();
+    updateHomeScrollState();
 
-    window.addEventListener("scroll", checkHero);
-    window.addEventListener("resize", checkHero);
+    window.addEventListener("scroll", updateHomeScrollState, { passive: true });
+    window.addEventListener("resize", updateHomeScrollState);
 
     return () => {
-      window.removeEventListener("scroll", checkHero);
-      window.removeEventListener("resize", checkHero);
+      window.removeEventListener("scroll", updateHomeScrollState);
+      window.removeEventListener("resize", updateHomeScrollState);
     };
   }, [location.pathname]);
 
   // NAVBAR BACKGROUND
   const navbarColor =
-    isHeroVisible && location.pathname === "/"
+    isHomeAtTop
       ? "bg-black"
       : "bg-[#491225]";
-
-  // LOGOUT
-  const handleLogout = () => {
-    dispatch(logout());
-
-    setProfileOpen(false);
-    setMenuOpen(false);
-
-    toast.success("You have been logged out successfully!");
-
-    navigate("/", { replace: true });
-  };
 
   // NAVBAR ICONS
   const icons = [
     {
       name: "Profile",
-      path: isLoggedIn ? null : "/login",
+      path: isLoggedIn ? "/profile" : "/login",
       count: 0,
-      icon: (
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          className="h-5 w-5"
-        >
-          <circle cx="12" cy="8" r="3.5" />
-          <path d="M5 21c0-4 3-6 7-6s7 2 7 6" />
-        </svg>
-      ),
+      icon: <UserIcon size={18} strokeWidth={1.4} className="h-[18px] w-[18px]" />,
     },
     {
       name: "Wishlist",
       path: "/wishlist",
       count: wishlistCount,
-      icon: (
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          className="h-5 w-5"
-        >
-          <path d="M20.8 8.7c0 5.4-8.8 11-8.8 11S3.2 14.1 3.2 8.7A4.7 4.7 0 0 1 12 6.2a4.7 4.7 0 0 1 8.8 2.5Z" />
-        </svg>
-      ),
+      icon: <Heart size={18} strokeWidth={1.4} className="h-[18px] w-[18px]" />,
     },
     {
       name: "Cart",
       path: "/cart",
       count: cartCount,
-      icon: (
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          className="h-5 w-5"
-        >
-          <path d="M5 8h14l1 12H4L5 8Z" />
-          <path d="M9 9V6a3 3 0 0 1 6 0v3" />
-        </svg>
-      ),
+      icon: <ShoppingBag size={18} strokeWidth={1.4} className="h-[18px] w-[18px]" />,
     },
   ];
 
-  // ADMINS USE THEIR OWN DASHBOARD NAVIGATION
-  if (isAdmin) {
-    return null;
-  }
 
   return (
     <header id="site-navbar" className="sticky top-0 z-50 w-full">
@@ -177,85 +124,17 @@ const Navbar = () => {
             <Logo />
 
             {/* RIGHT ICONS */}
-            <div className="flex items-center gap-3 text-[#F5E8D5] md:gap-6">
+            <div className="flex items-center gap-4 text-[#F5E8D5] md:gap-6">
 
               {/* PROFILE ICON */}
-              <div className="relative">
-                {isLoggedIn ? (
-                  <button
-                    type="button"
-                    onClick={() => setProfileOpen((prev) => !prev)}
-                    title="My Account"
-                    aria-label="My Account"
-                    aria-expanded={profileOpen}
-                    className="transition hover:text-[#A66B7D]"
-                  >
-                    {icons[0].icon}
-                  </button>
-                ) : (
-                  <Link
-                    to="/login"
-                    title="Login"
-                    aria-label="Login"
-                    className="transition hover:text-[#A66B7D]"
-                  >
-                    {icons[0].icon}
-                  </Link>
-                )}
-
-                {/* ACCOUNT MENU */}
-                {profileOpen && isLoggedIn && (
-                  <div className="absolute right-0 top-10 z-[60] w-56 border border-[#F5E8D5]/20 bg-[#491225] p-5 text-[#F5E8D5] shadow-xl">
-
-                    <p className="text-[10px] uppercase tracking-[2px] text-[#D8C3C7]">
-                      Signed In
-                    </p>
-
-                    <p className="mt-2 truncate font-serif text-lg">
-                      {user?.name}
-                    </p>
-
-                    <p className="mt-1 truncate text-xs text-[#D8C3C7]">
-                      {user?.email}
-                    </p>
-
-                    <div className="mt-5 border-t border-[#F5E8D5]/20 pt-4">
-
-                      <Link
-                        to="/cart"
-                        onClick={() => setProfileOpen(false)}
-                        className="block text-xs uppercase tracking-wider transition hover:opacity-60"
-                      >
-                        My Shopping Bag
-                      </Link>
-
-                      <Link
-                        to="/wishlist"
-                        onClick={() => setProfileOpen(false)}
-                        className="mt-4 block text-xs uppercase tracking-wider transition hover:opacity-60"
-                      >
-                        My Wishlist
-                      </Link>
-
-                      <Link
-                        to="/orders"
-                        onClick={() => setProfileOpen(false)}
-                        className="mt-4 block text-xs uppercase tracking-wider transition hover:opacity-60"
-                      >
-                        My Orders
-                      </Link>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      className="mt-5 w-full border border-[#F5E8D5] px-4 py-3 text-xs uppercase tracking-widest transition hover:bg-[#F5E8D5] hover:text-[#491225]"
-                    >
-                      Logout
-                    </button>
-                  </div>
-                )}
-              </div>
+              <Link
+                to={icons[0].path}
+                title={isLoggedIn ? "My Profile" : "Login"}
+                aria-label={isLoggedIn ? "Go to my profile" : "Go to login"}
+                className="flex items-center justify-center transition duration-200 hover:text-[#A66B7D]"
+              >
+                {icons[0].icon}
+              </Link>
 
               {/* WISHLIST AND CART */}
               {icons.slice(1).map((item) => (
@@ -264,12 +143,12 @@ const Navbar = () => {
                   to={item.path}
                   title={item.name}
                   aria-label={`${item.name} with ${item.count} items`}
-                  className="relative transition hover:text-[#A66B7D]"
+                  className="relative flex items-center justify-center transition duration-200 hover:text-[#A66B7D]"
                 >
                   {item.icon}
 
                   {item.count > 0 && (
-                    <span className="absolute -right-2 -top-2 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#F5E8D5] px-1 text-[10px] font-medium text-[#491225]">
+                    <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F5E8D5] px-1 text-[9px] font-semibold text-[#491225] shadow-xs">
                       {item.count > 99 ? "99+" : item.count}
                     </span>
                   )}
@@ -280,11 +159,15 @@ const Navbar = () => {
               <button
                 type="button"
                 onClick={() => setMenuOpen((prev) => !prev)}
-                className="ml-1 text-xl text-[#F5E8D5] md:hidden"
+                className="ml-1 flex items-center justify-center p-1 text-[#F5E8D5] transition duration-200 hover:text-[#A66B7D] md:hidden focus:outline-hidden"
                 aria-label="Toggle menu"
                 aria-expanded={menuOpen}
               >
-                {menuOpen ? "✕" : "☰"}
+                {menuOpen ? (
+                  <X size={19} strokeWidth={1.4} />
+                ) : (
+                  <Menu size={19} strokeWidth={1.4} />
+                )}
               </button>
             </div>
           </div>

@@ -46,7 +46,11 @@ export default function ProductCard({ product }) {
         const latestProduct = await response.json();
 
         if (isMounted) {
-          setStock(Number(latestProduct.stock) || 0);
+          setStock(
+            latestProduct.isDeleted
+              ? 0
+              : Number(latestProduct.stock) || 0
+          );
         }
       } catch (error) {
         console.error("Stock fetching error:", error);

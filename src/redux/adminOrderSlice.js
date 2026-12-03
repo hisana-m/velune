@@ -43,6 +43,19 @@ export const updateAdminOrderStatus = createAsyncThunk(
   }
 );
 
+export const deleteAdminOrder = createAsyncThunk(
+  "adminOrders/delete",
+  async (id, { rejectWithValue }) => {
+    try {
+      const response = await fetch(`${API_URL}/orders/${id}`, { method: "DELETE" });
+      if (!response.ok) throw new Error("Failed to delete order");
+      return id;
+    } catch (error) {
+      return rejectWithValue(error.message);
+    }
+  }
+);
+
 const adminOrderSlice = createSlice({
   name: "adminOrders",
 
@@ -76,6 +89,11 @@ const adminOrderSlice = createSlice({
         if (index !== -1) {
           state.orders[index] = action.payload;
         }
+      })
+      .addCase(deleteAdminOrder.fulfilled, (state, action) => {
+        state.orders = state.orders.filter(
+          (order) => String(order.id) !== String(action.payload)
+        );
       });
   },
 });

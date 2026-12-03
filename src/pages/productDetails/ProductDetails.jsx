@@ -97,6 +97,10 @@ export default function ProductDetails() {
 
         const data = await response.json();
 
+        if (data.isDeleted) {
+          throw new Error("Product not found.");
+        }
+
         if (active) {
           setProduct(data);
           setQuantity(1);

@@ -41,33 +41,38 @@ export default function Categories() {
         </div>
 
         {/* Category Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
+        <div className="grid grid-cols-2 items-center gap-4 py-3 sm:gap-5 lg:grid-cols-4 lg:gap-7">
 
-          {categories.map((category) => (
+          {categories.map((category, index) => (
             <Link
               to={`/collections?category=${category.slug}`}
               key={category.slug}
-              className="group block min-w-0"
+              className={`group relative block min-w-0 overflow-hidden rounded-[22px] border border-[#491225]/15 bg-[#491225] shadow-sm transition-all duration-700 hover:z-10 hover:-translate-y-3 hover:rotate-0 hover:scale-[1.04] hover:shadow-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#491225] ${
+                index === 0
+                  ? "lg:-rotate-[4deg]"
+                  : index === 1
+                    ? "lg:-rotate-[1deg]"
+                    : index === 2
+                      ? "lg:rotate-[1deg]"
+                      : "lg:rotate-[4deg]"
+              }`}
             >
-              {/* Category Image */}
-              <div className="aspect-square overflow-hidden bg-[#491225]">
+              <div className="relative aspect-[4/5] overflow-hidden bg-[#491225]">
                 <img
                   src={category.image}
                   alt={category.name}
                   loading="lazy"
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
                 />
-              </div>
-
-              {/* Category Name */}
-              <div className="flex items-center justify-between pt-4">
-                <h3 className="font-serif text-base md:text-lg text-[#491225]">
-                  {category.name}
-                </h3>
-
-                <span className="text-[#491225] transition-transform duration-300 group-hover:translate-x-1">
-                  →
-                </span>
+                <div className="absolute inset-0 bg-gradient-to-t from-[#491225]/70 via-[#491225]/30 to-transparent transition-opacity duration-500 group-hover:opacity-40" />
+                <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-4 text-[#FEF7F2] sm:p-5">
+                  <h3 className="font-serif text-lg sm:text-xl md:text-2xl">
+                    {category.name}
+                  </h3>
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/60 text-lg transition-all duration-300 group-hover:translate-x-1 group-hover:bg-[#F5E8D5] group-hover:text-[#491225]">
+                    →
+                  </span>
+                </div>
               </div>
             </Link>
           ))}

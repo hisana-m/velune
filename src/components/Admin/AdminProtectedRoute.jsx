@@ -11,7 +11,7 @@ export default function AdminProtectedRoute({ children }) {
     return <Navigate to="/login" replace />;
   }
 
-  if (user?.role !== "admin") {
+  if (user?.role?.toLowerCase() !== "admin") {
     return <Navigate to="/" replace />;
   }
 

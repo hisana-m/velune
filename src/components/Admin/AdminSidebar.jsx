@@ -1,12 +1,17 @@
 
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
+import { useDispatch } from "react-redux";
 import {
   LayoutDashboard,
   Package,
   Users,
   ShoppingBag,
-  Store,
+  Mail,
+  UserCircle,
+  LogOut,
 } from "lucide-react";
+import { logout } from "../../redux/authSlice";
+import toast from "react-hot-toast";
 
 const menuItems = [
   {
@@ -29,11 +34,30 @@ const menuItems = [
     path: "/admin/orders",
     icon: ShoppingBag,
   },
+  {
+    name: "Messages",
+    path: "/admin/messages",
+    icon: Mail,
+  },
+  {
+    name: "My Profile",
+    path: "/admin/profile",
+    icon: UserCircle,
+  },
 ];
 
 export default function AdminSidebar() {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    dispatch(logout());
+    toast.success("Logged out successfully");
+    navigate("/login", { replace: true });
+  };
+
   return (
-    <aside className="w-full shrink-0 bg-[#491225] text-[#FEF7F2] lg:min-h-screen lg:w-64">
+    <aside className="flex w-full shrink-0 flex-col bg-[#491225] text-[#FEF7F2] lg:sticky lg:top-0 lg:h-screen lg:min-h-0 lg:w-64 lg:self-start lg:overflow-y-auto">
       <div className="border-b border-white/15 px-6 py-6">
         <h1 className="text-2xl font-serif tracking-[0.2em]">
           VÉLUNE
@@ -44,7 +68,7 @@ export default function AdminSidebar() {
         </p>
       </div>
 
-      <nav className="flex flex-wrap gap-2 p-4 lg:flex-col">
+      <nav className="flex flex-wrap gap-2 p-4 lg:flex-col lg:flex-1">
         {menuItems.map((item) => {
           const Icon = item.icon;
 
@@ -67,11 +91,14 @@ export default function AdminSidebar() {
         })}
       </nav>
 
-      <div className="hidden px-6 pt-8 lg:block">
-        <div className="flex items-center gap-2 text-xs text-[#D8C3C7]">
-          <Store size={15} />
-          <span>VÉLUNE Store Management</span>
-        </div>
+      <div className="mt-auto border-t border-white/15 p-4">
+        <button
+          onClick={handleLogout}
+          className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-sm text-[#E5D5D8] transition hover:bg-white/10 hover:text-white"
+        >
+          <LogOut size={18} />
+          <span>Logout</span>
+        </button>
       </div>
     </aside>
   );

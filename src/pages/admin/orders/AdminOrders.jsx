@@ -1,11 +1,12 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Eye, X } from "lucide-react";
+import { Eye, Search, Trash2, X } from "lucide-react";
 import toast from "react-hot-toast";
 
 import {
   fetchAdminOrders,
+  deleteAdminOrder,
   updateAdminOrderStatus,
 } from "../../../redux/adminOrderSlice";
 
@@ -27,10 +28,17 @@ export default function AdminOrders() {
   );
 
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
 
   useEffect(() => {
     dispatch(fetchAdminOrders());
   }, [dispatch]);
+
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => setDebouncedSearch(search), 1000);
+    return () => window.clearTimeout(timeoutId);
+  }, [search]);
 
   const handleStatusChange = async (id, status) => {
     try {
@@ -54,10 +62,31 @@ export default function AdminOrders() {
     }
   };
 
-  const sortedOrders = [...orders].sort(
-    (a, b) =>
-      new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
-  );
+  const handleDelete = async (order) => {
+    if (!window.confirm(`Delete order #${order.id}? This cannot be undone.`)) return;
+    try {
+      await dispatch(deleteAdminOrder(order.id)).unwrap();
+      if (String(selectedOrder?.id) === String(order.id)) setSelectedOrder(null);
+      toast.success("Order deleted");
+    } catch (deleteError) {
+      toast.error(deleteError || "Unable to delete order");
+    }
+  };
+
+  const sortedOrders = useMemo(() => [...orders].sort(
+    (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+  ), [orders]);
+  const filteredOrders = useMemo(() => {
+    const query = debouncedSearch.trim().toLowerCase();
+    if (!query) return sortedOrders;
+    return sortedOrders.filter((order, index) => [
+      String(index + 1),
+      String(order.id),
+      order.customer?.name,
+      order.customer?.email,
+      order.status,
+    ].some((value) => value?.toLowerCase().includes(query)));
+  }, [sortedOrders, debouncedSearch]);
 
   return (
     <div>
@@ -71,6 +100,18 @@ export default function AdminOrders() {
         </p>
       </div>
 
+      <label className="relative mb-5 block max-w-md">
+        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8B7276]" />
+        <input
+          type="search"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Search orders..."
+          aria-label="Search orders"
+          className="w-full rounded-lg border border-[#D8C3C7] bg-[#FEF7F2] py-3 pl-10 pr-4 text-sm text-[#491225] outline-none focus:border-[#491225]"
+        />
+      </label>
+
       <div className="overflow-hidden rounded-xl border border-[#E9DED4] bg-[#FEF7F2]">
         {loading ? (
           <p className="p-8 text-center text-[#8B7276]">
@@ -78,31 +119,34 @@ export default function AdminOrders() {
           </p>
         ) : error ? (
           <p className="p-8 text-center text-red-600">{error}</p>
-        ) : sortedOrders.length === 0 ? (
+        ) : filteredOrders.length === 0 ? (
           <p className="p-8 text-center text-[#8B7276]">
-            No orders available.
+            {orders.length ? "No orders match your search." : "No orders available."}
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[850px] text-left text-sm">
+            <table className="w-full min-w-[950px] text-left text-sm">
               <thead className="bg-[#491225] text-white">
                 <tr>
-                  <th className="px-5 py-4">Order ID</th>
+                  <th className="px-5 py-4">Order #</th>
                   <th className="px-5 py-4">Customer</th>
                   <th className="px-5 py-4">Date</th>
                   <th className="px-5 py-4">Total</th>
                   <th className="px-5 py-4">Status</th>
                   <th className="px-5 py-4">Details</th>
+                  <th className="px-5 py-4">Delete</th>
                 </tr>
               </thead>
 
               <tbody>
-                {sortedOrders.map((order) => (
+                {filteredOrders.map((order) => {
+                  const orderNumber = sortedOrders.findIndex((item) => String(item.id) === String(order.id)) + 1;
+                  return (
                   <tr
                     key={order.id}
                     className="border-t border-[#E9DED4] text-[#491225]"
                   >
-                    <td className="px-5 py-4">#{order.id}</td>
+                    <td className="px-5 py-4">#{orderNumber}</td>
 
                     <td className="px-5 py-4">
                       {order.customer?.name || "Customer"}
@@ -146,8 +190,18 @@ export default function AdminOrders() {
                         <Eye size={19} />
                       </button>
                     </td>
+                    <td className="px-5 py-4">
+                      <button
+                        onClick={() => handleDelete(order)}
+                        className="text-red-700 hover:text-red-900"
+                        aria-label={`Delete order ${orderNumber}`}
+                      >
+                        <Trash2 size={18} />
+                      </button>
+                    </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

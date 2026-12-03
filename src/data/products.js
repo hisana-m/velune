@@ -17,7 +17,8 @@ export async function getProducts() {
     throw new Error("Failed to fetch products");
   }
 
-  return response.json();
+  const products = await response.json();
+  return products.filter((product) => !product.isDeleted);
 }
 
 export async function getBestSellers() {

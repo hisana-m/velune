@@ -81,7 +81,7 @@ export default function Checkout() {
             String(product.id) === String(cartItem.id)
         );
 
-        if (!latestProduct) {
+        if (!latestProduct || latestProduct.isDeleted) {
           throw new Error(
             `${cartItem.name} is no longer available.`
           );

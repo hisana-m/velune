@@ -155,16 +155,16 @@ export default function Cart() {
                   return (
                     <article
                       key={item.id}
-                      className="flex flex-col gap-5 border-b border-[#491225]/20 pb-6 sm:flex-row"
+                      className="flex flex-col gap-5 rounded-xl border border-[#491225]/20 bg-[#F5E8D5] p-4 sm:flex-row sm:p-5"
                     >
                       <Link
                         to={`/product/${item.id}`}
-                        className="h-36 w-full shrink-0 bg-white sm:w-36"
+                        className="h-36 w-full shrink-0 rounded-lg bg-[#F5E8D5] sm:w-36"
                       >
                         <img
                           src={item.image}
                           alt={item.name}
-                          className="h-full w-full object-cover"
+                          className="h-full w-full rounded-lg object-cover"
                         />
                       </Link>
 

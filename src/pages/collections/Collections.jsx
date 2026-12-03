@@ -17,7 +17,6 @@ export default function Collections() {
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState(categoryFromUrl);
-  const [currentPage, setCurrentPage] = useState(1);
   const [sortOrder, setSortOrder] = useState("default");
   const [inputValue, setInputValue] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -26,15 +25,21 @@ export default function Collections() {
   const [error, setError] = useState("");
 
   const searchContainerRef = useRef(null);
+  const sentinelRef = useRef(null);
+  const isFetchingRef = useRef(false);
 
-  const productsPerPage = 12;
+  const ITEMS_PER_PAGE = 12;
+  const [visibleCount, setVisibleCount] = useState(ITEMS_PER_PAGE);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
 
-  // Debounce search input (300ms)
+  // Debounce search input (1 second)
   useEffect(() => {
     const handler = setTimeout(() => {
       setDebouncedQuery(inputValue);
-      setCurrentPage(1);
-    }, 300);
+      setVisibleCount(ITEMS_PER_PAGE);
+      setIsLoadingMore(false);
+      isFetchingRef.current = false;
+    }, 1000);
 
     return () => clearTimeout(handler);
   }, [inputValue]);
@@ -84,11 +89,13 @@ export default function Collections() {
     const category = searchParams.get("category") || "all";
 
     setSelectedCategory(category);
-    setCurrentPage(1);
+    setVisibleCount(ITEMS_PER_PAGE);
+    setIsLoadingMore(false);
+    isFetchingRef.current = false;
   }, [searchParams]);
 
   // 5 Suggestions based on query
-  const currentQuery = (debouncedQuery || inputValue).trim().toLowerCase();
+  const currentQuery = debouncedQuery.trim().toLowerCase();
 
   const matchingProducts = currentQuery
     ? products.filter((product) => {
@@ -133,36 +140,60 @@ export default function Collections() {
     return 0;
   });
 
-  // Pagination
-  const totalPages = Math.ceil(sortedProducts.length / productsPerPage);
+  // Infinite Scroll Slice
+  const visibleProducts = sortedProducts.slice(0, visibleCount);
 
-  const startIndex = (currentPage - 1) * productsPerPage;
+  // Infinite Scroll Observer (loads 12 more when scrolling near bottom)
+  useEffect(() => {
+    if (visibleCount >= sortedProducts.length) return;
 
-  const paginatedProducts = sortedProducts.slice(
-    startIndex,
-    startIndex + productsPerPage
-  );
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const first = entries[0];
+        if (first.isIntersecting && !isFetchingRef.current) {
+          isFetchingRef.current = true;
+          setIsLoadingMore(true);
+
+          setTimeout(() => {
+            setVisibleCount((prev) =>
+              Math.min(prev + ITEMS_PER_PAGE, sortedProducts.length)
+            );
+            setIsLoadingMore(false);
+            isFetchingRef.current = false;
+          }, 650);
+        }
+      },
+      {
+        root: null,
+        rootMargin: "80px",
+        threshold: 0.1,
+      }
+    );
+
+    const currentSentinel = sentinelRef.current;
+    if (currentSentinel) {
+      observer.observe(currentSentinel);
+    }
+
+    return () => {
+      if (currentSentinel) {
+        observer.unobserve(currentSentinel);
+      }
+    };
+  }, [visibleCount, sortedProducts.length]);
 
   // Change Category
   const handleCategoryChange = (categorySlug) => {
     setSelectedCategory(categorySlug);
-    setCurrentPage(1);
+    setVisibleCount(ITEMS_PER_PAGE);
+    setIsLoadingMore(false);
+    isFetchingRef.current = false;
 
     if (categorySlug === "all") {
       setSearchParams({});
     } else {
       setSearchParams({ category: categorySlug });
     }
-  };
-
-  // Change Page
-  const handlePageChange = (page) => {
-    setCurrentPage(page);
-
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
   };
 
   // Search
@@ -176,7 +207,9 @@ export default function Collections() {
     setInputValue("");
     setDebouncedQuery("");
     setIsDropdownOpen(false);
-    setCurrentPage(1);
+    setVisibleCount(ITEMS_PER_PAGE);
+    setIsLoadingMore(false);
+    isFetchingRef.current = false;
   };
 
   return (
@@ -361,7 +394,9 @@ export default function Collections() {
                   value={sortOrder}
                   onChange={(e) => {
                     setSortOrder(e.target.value);
-                    setCurrentPage(1);
+                    setVisibleCount(ITEMS_PER_PAGE);
+                    setIsLoadingMore(false);
+                    isFetchingRef.current = false;
                   }}
                   className="bg-transparent px-2 py-2 text-xs text-[#491225] outline-none"
                 >
@@ -389,7 +424,7 @@ export default function Collections() {
                 <div className="flex min-h-[40vh] items-center justify-center text-center">
                   <p className="text-sm">{error}</p>
                 </div>
-              ) : paginatedProducts.length === 0 ? (
+              ) : visibleProducts.length === 0 ? (
                 <div className="flex min-h-[40vh] flex-col items-center justify-center gap-4 text-center">
 
                   <Search size={30} strokeWidth={1} />
@@ -418,7 +453,7 @@ export default function Collections() {
               ) : (
                 <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-8">
 
-                  {paginatedProducts.map((product) => (
+                  {visibleProducts.map((product) => (
                     <article
                       key={product.id}
                       className="group min-w-0"
@@ -462,27 +497,31 @@ export default function Collections() {
                 </div>
               )}
 
-              {/* Pagination */}
-              {!loading && !error && totalPages > 1 && (
-                <div className="mt-14 flex items-center justify-center gap-3">
+              {/* Infinite Scroll Sentinel & Loading Indicator */}
+              {visibleCount < sortedProducts.length && (
+                <div
+                  ref={sentinelRef}
+                  className="mt-8 flex flex-col items-center justify-center py-6"
+                >
+                  {isLoadingMore ? (
+                    <div className="flex items-center gap-3 rounded-full border border-[#491225]/20 bg-[#F5E8D5] px-6 py-3 shadow-md">
+                      <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-[#491225] border-t-transparent" />
+                      <span className="font-['Syne'] text-xs uppercase tracking-[2px] text-[#491225]">
+                        Loading next 12 pieces...
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="h-6 w-full" />
+                  )}
+                </div>
+              )}
 
-                  {Array.from(
-                    { length: totalPages },
-                    (_, index) => index + 1
-                  ).map((page) => (
-                    <button
-                      key={page}
-                      onClick={() => handlePageChange(page)}
-                      className={`flex h-10 w-10 items-center justify-center text-xs transition ${
-                        currentPage === page
-                          ? "bg-[#491225] text-[#F5E8D5]"
-                          : "border border-[#491225] hover:bg-[#491225] hover:text-[#F5E8D5]"
-                      }`}
-                    >
-                      {page}
-                    </button>
-                  ))}
-
+              {/* End of Collection Note */}
+              {!loading && !error && visibleProducts.length > 0 && visibleCount >= sortedProducts.length && sortedProducts.length > ITEMS_PER_PAGE && (
+                <div className="mt-14 border-t border-[#491225]/15 pt-8 text-center">
+                  <p className="text-[10px] uppercase tracking-[3px] text-[#806E6D]">
+                    You have viewed all {sortedProducts.length} pieces
+                  </p>
                 </div>
               )}
 

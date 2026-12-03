@@ -13,7 +13,7 @@ export default function Home() {
       {/* Full-width Hero */}
       <section
         id="home-hero"
-        className="relative z-20 w-full"
+        className="sticky top-[85px] z-0 w-full md:top-[135px]"
       >
 
         {/* Hero Image */}
@@ -22,27 +22,32 @@ export default function Home() {
           <img
             src={heroImage}
             alt="VÉLUNE luxury jewellery"
-            className="absolute inset-0 w-full h-full object-cover"
+            className="absolute inset-0 h-full w-full object-cover"
             style={{ objectPosition: "center 85%" }}
           />
 
         </div>
 
-        {/* Wave at Hero and Categories Boundary */}
+      </section>
+
+      {/* Wave scrolls with the content above the sticky hero */}
+      <div className="pointer-events-none relative z-20 h-0">
         <img
+          id="home-hero-wave"
           src={waveImage}
           alt=""
           aria-hidden="true"
-          className="absolute left-0 bottom-[-18px] z-30 w-full h-[25px] md:h-[40px] object-fill pointer-events-none"
+          className="absolute left-0 top-[-7px] w-full h-[25px] md:top-[-22px] md:h-[40px] object-fill"
         />
-
-      </section>
+      </div>
 
       {/* Complete Burgundy Frame */}
-      <SiteFrame>
-        <Categories />
-        <BestSellers />
-      </SiteFrame>
+      <div className="relative z-10">
+        <SiteFrame>
+          <Categories />
+          <BestSellers />
+        </SiteFrame>
+      </div>
 
     </main>
   );

@@ -1,0 +1,89 @@
+.admin-password-panel {
+  overflow: hidden;
+  border: 1px solid rgb(73 18 37 / 10%);
+  border-radius: 0.75rem;
+  background: #fef7f2;
+}
+
+.admin-password-heading {
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid rgb(73 18 37 / 10%);
+}
+
+.admin-password-heading p {
+  margin: 0;
+  color: #8b7276;
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.admin-password-heading h2 {
+  margin: 0.25rem 0 0;
+  font-family: Georgia, serif;
+  font-size: 1.5rem;
+  font-weight: 400;
+}
+
+.admin-password-form {
+  display: grid;
+  gap: 1rem;
+  padding: 1.5rem;
+}
+
+.admin-password-note {
+  margin: 0 0 0.25rem;
+  color: #806e6d;
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+}
+
+.admin-password-form label {
+  display: grid;
+  gap: 0.5rem;
+  color: #806e6d;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.admin-password-form input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.75rem 1rem;
+  border: 1px solid rgb(73 18 37 / 15%);
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #491225;
+  font-size: 0.875rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.admin-password-form input:focus {
+  border-color: #8b633a;
+  outline: 2px solid rgb(139 99 58 / 15%);
+}
+
+.admin-password-form button {
+  justify-self: start;
+  margin-top: 0.25rem;
+  padding: 0.75rem 1.25rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #491225;
+  color: #fef7f2;
+  cursor: pointer;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.admin-password-form button:hover {
+  background: #350b19;
+}
+
+.admin-password-form button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}

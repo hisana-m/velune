@@ -1,7 +1,10 @@
 
 import { useState } from "react";
 import { Mail, Phone, MapPin } from "lucide-react";
+import toast from "react-hot-toast";
 import SiteFrame from "../../components/SiteFrame";
+
+const API_URL = "http://localhost:3000";
 
 export default function Contact() {
   const [formData, setFormData] = useState({
@@ -10,6 +13,7 @@ export default function Contact() {
     subject: "",
     message: "",
   });
+  const [submitting, setSubmitting] = useState(false);
 
   function handleChange(e) {
     setFormData({
@@ -18,19 +22,57 @@ export default function Contact() {
     });
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
 
-    // This is a frontend-only form for now.
-    // Connect it to a backend or email service to receive messages.
-    alert("Thank you for contacting VÉLUNE!");
+    if (submitting) return;
 
-    setFormData({
-      name: "",
-      email: "",
-      subject: "",
-      message: "",
-    });
+    const name = formData.name.trim();
+    const email = formData.email.trim();
+    const subject = formData.subject.trim();
+    const message = formData.message.trim();
+
+    if (!name || !email || !subject || !message) {
+      toast.error("Please fill in all fields.");
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+
+      const response = await fetch(`${API_URL}/messages`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name,
+          email,
+          subject,
+          message,
+          status: "Unread",
+          createdAt: new Date().toISOString(),
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Unable to send your message. Please try again.");
+      }
+
+      toast.success("Thank you for contacting VÉLUNE! Your message has been sent.");
+
+      setFormData({
+        name: "",
+        email: "",
+        subject: "",
+        message: "",
+      });
+    } catch (error) {
+      console.error("Contact submission error:", error);
+      toast.error(error.message || "Unable to send your message.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -111,7 +153,7 @@ export default function Contact() {
               </div>
 
               {/* Contact Form */}
-              <div className="bg-[#FEF7F2] p-7 md:p-10">
+              <div className="rounded-2xl border border-[#491225]/20 bg-[#F5E8D5] p-7 shadow-sm md:p-10">
                 <h2 className="font-serif text-2xl md:text-3xl mb-3">
                   Send Us a Message
                 </h2>
@@ -133,7 +175,7 @@ export default function Contact() {
                       onChange={handleChange}
                       placeholder="Enter your name"
                       required
-                      className="w-full bg-transparent border-b border-[#C4A9AF] py-3 text-sm outline-none focus:border-[#491225]"
+                      className="w-full rounded-lg border border-[#C4A9AF] bg-[#F5E8D5] px-4 py-3 text-sm outline-none transition focus:border-[#491225] focus:ring-1 focus:ring-[#491225]/20"
                     />
                   </div>
 
@@ -148,7 +190,7 @@ export default function Contact() {
                       onChange={handleChange}
                       placeholder="Enter your email"
                       required
-                      className="w-full bg-transparent border-b border-[#C4A9AF] py-3 text-sm outline-none focus:border-[#491225]"
+                      className="w-full rounded-lg border border-[#C4A9AF] bg-[#F5E8D5] px-4 py-3 text-sm outline-none transition focus:border-[#491225] focus:ring-1 focus:ring-[#491225]/20"
                     />
                   </div>
 
@@ -163,7 +205,7 @@ export default function Contact() {
                       onChange={handleChange}
                       placeholder="What is your enquiry about?"
                       required
-                      className="w-full bg-transparent border-b border-[#C4A9AF] py-3 text-sm outline-none focus:border-[#491225]"
+                      className="w-full rounded-lg border border-[#C4A9AF] bg-[#F5E8D5] px-4 py-3 text-sm outline-none transition focus:border-[#491225] focus:ring-1 focus:ring-[#491225]/20"
                     />
                   </div>
 
@@ -178,15 +220,16 @@ export default function Contact() {
                       placeholder="Write your message..."
                       rows="4"
                       required
-                      className="w-full bg-transparent border-b border-[#C4A9AF] py-3 text-sm outline-none resize-none focus:border-[#491225]"
+                      className="w-full resize-none rounded-lg border border-[#C4A9AF] bg-[#F5E8D5] px-4 py-3 text-sm outline-none transition focus:border-[#491225] focus:ring-1 focus:ring-[#491225]/20"
                     />
                   </div>
 
                   <button
                     type="submit"
-                    className="w-full bg-[#491225] text-[#F5E8D5] py-4 text-xs tracking-[3px] uppercase hover:bg-[#350B19] transition-colors duration-300"
+                    disabled={submitting}
+                    className="w-full rounded-lg bg-[#491225] py-4 text-xs tracking-[3px] uppercase text-[#F5E8D5] transition-colors duration-300 hover:bg-[#350B19] disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    Send Message
+                    {submitting ? "Sending..." : "Send Message"}
                   </button>
 
                 </form>
